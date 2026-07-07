@@ -33,10 +33,28 @@ def main():
         weather = service.get_weather(city)
 
         if not weather:
-            print("Lütfen geçerli bir şehir adı girin.\n")
+            print("⚠️ Lütfen geçerli bir şehir adı girin.\n")
             continue
 
         print_weather(weather)
+
+        print("\n💡 Hızlı Öneri")
+
+        if weather.temperature < 10:
+            print("🧥 Kalın kıyafet giymen önerilir.")
+        elif weather.temperature < 20:
+            print("🧥 İnce bir ceket alabilirsin.")
+        else:
+            print("👕 Hafif kıyafetler tercih edebilirsin.")
+
+        if "rain" in weather.description.lower():
+            print("☔ Şemsiyeni unutma!")
+
+        if weather.wind_speed > 10:
+            print("💨 Bugün rüzgar oldukça kuvvetli.")
+
+        if weather.humidity > 80:
+            print("💧 Nem oldukça yüksek.")
 
         try:
             advice = ai_service.generate_weather_advice(weather)

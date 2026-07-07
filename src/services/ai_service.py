@@ -1,6 +1,7 @@
 import os
 
 from dotenv import load_dotenv
+
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.prompts import ChatPromptTemplate
 
@@ -20,7 +21,6 @@ class AIService:
 
         prompt = ChatPromptTemplate.from_template("""
 Sen samimi ve yardımsever bir hava durumu asistanısın.
-
 Kullanıcıya kısa, doğal ve anlaşılır cevap ver.
 3-5 cümleyi geçme.
 
