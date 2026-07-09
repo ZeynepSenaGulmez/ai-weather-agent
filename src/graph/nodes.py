@@ -1,7 +1,6 @@
 from src.services.weather_service import WeatherService
 from src.services.ai_service import AIService
 
-
 weather_service = WeatherService()
 ai_service = AIService()
 
@@ -18,9 +17,7 @@ def weather_node(state):
 
 def advice_node(state):
 
-    advice = ai_service.generate_weather_advice(state["weather"])
-
     return {
         **state,
-        "advice": advice
+        "advice": "AI önerisi geçici olarak devre dışı."
     }

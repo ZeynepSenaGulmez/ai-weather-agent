@@ -1,7 +1,5 @@
 from typing import TypedDict
-
 from src.models.weather import Weather
-
 
 class WeatherState(TypedDict):
     city: str

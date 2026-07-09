@@ -9,4 +9,6 @@ class Weather:
     humidity: int
     wind_speed: float
     description: str
+    lat: float
+    lon: float
 
