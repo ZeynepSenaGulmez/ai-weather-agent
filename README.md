@@ -8,6 +8,7 @@ OpenWeather, LangGraph ve OpenAI kullanılarak geliştirilmiş, Streamlit tabanl
 - 📅 Önümüzdeki günler için hava tahmini
 - 💡 Sıcaklık, nem, rüzgar durumuna göre hızlı öneriler
 - 🤖 OpenAI destekli kişiselleştirilmiş hava durumu tavsiyeleri
+- ⏳ Hava kalitesi entegrasyonu (geliştirme aşamasında)
 
 ## 🛠️ Kullanılan Teknolojiler
 
