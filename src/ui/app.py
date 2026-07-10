@@ -2,9 +2,13 @@ import sys
 import os
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+
+from datetime import datetime
+
 import streamlit as st
 
 from src.graph.graph import weather_graph
+from src.services.weather_service import WeatherService
 
 st.set_page_config(
     page_title="AI Weather Agent",
@@ -18,14 +22,6 @@ st.markdown("""
 
 .main {
     background-color: #F8FAFC;
-}
-
-.stButton > button{
-    width:100%;
-    height:50px;
-    border-radius:12px;
-    font-size:18px;
-    font-weight:bold;
 }
 
 .weather-card{
@@ -43,35 +39,33 @@ st.caption("OpenWeather • LangGraph • Streamlit • OpenAI")
 
 st.divider()
 
-city = st.text_input(
-    "📍 Şehir Adı",
-    placeholder="Örn: İstanbul"
-)
+GUNLER_TR = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"]
 
-if st.button("🌤️ Hava Durumunu Getir"):
 
-    if not city:
-        st.warning("Lütfen bir şehir adı giriniz.")
-        st.stop()
+def gun_adi(date_str):
+    dt = datetime.strptime(date_str, "%Y-%m-%d")
+    return GUNLER_TR[dt.weekday()]
 
-    with st.spinner("🌤️ Hava durumu getiriliyor..."):
-        result = weather_graph.invoke({
-            "city": city,
-            "weather": None,
-            "advice": ""
-        })
 
-    weather = result["weather"]
-    from src.services.weather_service import WeatherService
+weather_service = WeatherService()
+
+# chat_history: AI'a bağlam olarak geçilen kısa geçmiş (görünmez)
+if "chat_history" not in st.session_state:
+    st.session_state.chat_history = []
+
+# turns: ekranda gösterilecek tam sohbet kayıtları
+if "turns" not in st.session_state:
+    st.session_state.turns = []
+
+
+def render_weather_content(turn):
+    weather = turn["weather"]
+    forecast = turn["forecast"]
+    advice = turn["advice"]
 
     if weather is None:
         st.error("Şehir bulunamadı.")
-        st.stop()
-
-    weather_service = WeatherService()
-    forecast = weather_service.get_forecast(weather.city)
-
-    st.success("Sorgu tamamlandı ✅")
+        return
 
     st.markdown(f"""
 <div class="weather-card">
@@ -91,10 +85,10 @@ if st.button("🌤️ Hava Durumunu Getir"):
 </div>
 """, unsafe_allow_html=True)
 
-    st.divider()
-    st.subheader("📅 Önümüzdeki Günler")
-
     if forecast:
+        st.divider()
+        st.subheader("📅 Önümüzdeki Günler")
+
         shown_dates = set()
 
         for item in forecast:
@@ -113,18 +107,15 @@ if st.button("🌤️ Hava Durumunu Getir"):
             temp = item["main"]["temp"]
             desc = item["weather"][0]["description"]
 
-            st.write(f"📅 {date} — 🌡️ {temp:.1f}°C — ☁️ {desc}")
+            st.write(f"📅 {gun_adi(date)} — 🌡️ {temp:.1f}°C — ☁️ {desc}")
 
         st.divider()
-
         st.subheader("💡 Hızlı Öneriler")
 
         if weather.temperature < 10:
             st.info("🧥 Kalın kıyafet giymen önerilir.")
-
         elif weather.temperature < 20:
             st.info("🧥 İnce bir ceket alabilirsin.")
-
         else:
             st.info("👕 Hafif kıyafetler tercih edebilirsin.")
 
@@ -137,11 +128,49 @@ if st.button("🌤️ Hava Durumunu Getir"):
         if weather.humidity > 80:
             st.warning("💧 Nem oranı oldukça yüksek.")
 
-        st.divider()
+    st.divider()
+    st.subheader("🤖 AI Weather Advisor")
 
-        st.subheader("🤖 AI Weather Advisor")
+    if advice:
+        st.success(advice)
+    else:
+        st.info("AI önerisi şu anda üretilemedi.")
 
-        if result["advice"]:
-            st.success(result["advice"])
-        else:
-            st.info("AI önerisi şu anda üretilemedi.")
+
+# Önceki sohbet turlarını ekrana bas
+for turn in st.session_state.turns:
+    with st.chat_message("user"):
+        st.write(turn["city"])
+    with st.chat_message("assistant"):
+        render_weather_content(turn)
+
+# Yeni mesaj kutusu
+city = st.chat_input("Bir şehir yaz... (Örn: İstanbul)")
+
+if city:
+    with st.chat_message("user"):
+        st.write(city)
+
+    with st.chat_message("assistant"):
+        with st.spinner("🌤️ Hava durumu getiriliyor..."):
+            result = weather_graph.invoke({
+                "city": city,
+                "weather": None,
+                "advice": "",
+                "chat_history": st.session_state.chat_history
+            })
+
+        weather = result["weather"]
+        st.session_state.chat_history = result["chat_history"]
+
+        forecast = weather_service.get_forecast(weather.city) if weather else None
+
+        turn = {
+            "city": city,
+            "weather": weather,
+            "forecast": forecast,
+            "advice": result["advice"]
+        }
+
+        render_weather_content(turn)
+        st.session_state.turns.append(turn)

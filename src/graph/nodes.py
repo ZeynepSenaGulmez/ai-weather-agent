@@ -16,8 +16,17 @@ def weather_node(state):
 
 
 def advice_node(state):
+    chat_history = state.get("chat_history", [])
+
+    advice = ai_service.generate_weather_advice(state["weather"], chat_history)
+
+    new_history = chat_history + [
+        {"role": "user", "content": f"{state['city']} için hava durumu sordu."},
+        {"role": "assistant", "content": advice}
+    ]
 
     return {
         **state,
-        "advice": "AI önerisi geçici olarak devre dışı."
+        "advice": advice,
+        "chat_history": new_history
     }
