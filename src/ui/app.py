@@ -8,6 +8,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".
 from datetime import datetime
 
 import streamlit as st
+from streamlit_searchbox import st_searchbox
 
 from src.graph.graph import weather_graph
 from src.services.weather_service import WeatherService
@@ -209,8 +210,33 @@ for turn in st.session_state.turns:
     with st.chat_message("assistant"):
         render_weather_content(turn)
 
+# Daha önce sorulan şehirler için gerçek zamanlı öneri (autocomplete)
+onceki_sehirler = sorted({
+    t["weather"].city for t in st.session_state.turns if t["weather"]
+})
+
+
+def sehir_ara(searchterm: str):
+    if not searchterm:
+        return onceki_sehirler
+    return [s for s in onceki_sehirler if searchterm.lower() in s.lower()]
+
+
+secilen_sehir = None
+if onceki_sehirler:
+    secilen_sehir = st_searchbox(
+        sehir_ara,
+        placeholder="🔎 Daha önce sorduğun bir şehri yazmaya başla...",
+        key="sehir_searchbox",
+        default=None,
+        clear_on_submit=True,
+    )
+
 # Yeni mesaj kutusu
 city = st.chat_input("Bir şehir yaz... (Örn: İstanbul)")
+
+if secilen_sehir and not city:
+    city = secilen_sehir
 
 if city:
     with st.chat_message("user"):
