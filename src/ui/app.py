@@ -1,5 +1,7 @@
 import sys
 import os
+import json
+from dataclasses import asdict
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
@@ -9,6 +11,7 @@ import streamlit as st
 
 from src.graph.graph import weather_graph
 from src.services.weather_service import WeatherService
+from src.models.weather import Weather
 
 st.set_page_config(
     page_title="AI Weather Agent",
@@ -34,8 +37,21 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-st.title("🌤️ AI Weather Agent")
-st.caption("OpenWeather • LangGraph • Streamlit • OpenAI")
+col1, col2 = st.columns([4, 1])
+with col1:
+    st.title("🌤️ AI Weather Agent")
+    st.caption("OpenWeather • LangGraph • Streamlit • OpenAI")
+with col2:
+    if st.button("🗑️ Geçmişi Temizle"):
+        st.session_state.turns = []
+        st.session_state.chat_history = []
+        if os.path.exists(os.path.abspath(
+            os.path.join(os.path.dirname(__file__), "..", "..", "chat_history.json")
+        )):
+            os.remove(os.path.abspath(
+                os.path.join(os.path.dirname(__file__), "..", "..", "chat_history.json")
+            ))
+        st.rerun()
 
 st.divider()
 
@@ -49,13 +65,62 @@ def gun_adi(date_str):
 
 weather_service = WeatherService()
 
-# chat_history: AI'a bağlam olarak geçilen kısa geçmiş (görünmez)
-if "chat_history" not in st.session_state:
-    st.session_state.chat_history = []
+HISTORY_FILE = os.path.abspath(
+    os.path.join(os.path.dirname(__file__), "..", "..", "chat_history.json")
+)
 
-# turns: ekranda gösterilecek tam sohbet kayıtları
-if "turns" not in st.session_state:
-    st.session_state.turns = []
+
+def load_history():
+    if not os.path.exists(HISTORY_FILE):
+        return [], []
+
+    try:
+        with open(HISTORY_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except Exception:
+        return [], []
+
+    turns = []
+    for t in data.get("turns", []):
+        weather_data = t.get("weather")
+        weather = Weather(**weather_data) if weather_data else None
+        turns.append({
+            "city": t.get("city"),
+            "weather": weather,
+            "forecast": t.get("forecast"),
+            "advice": t.get("advice")
+        })
+
+    return turns, data.get("chat_history", [])
+
+
+def save_history(turns, chat_history):
+    data = {
+        "turns": [
+            {
+                "city": t["city"],
+                "weather": asdict(t["weather"]) if t["weather"] else None,
+                "forecast": t["forecast"],
+                "advice": t["advice"]
+            }
+            for t in turns
+        ],
+        "chat_history": chat_history
+    }
+
+    try:
+        with open(HISTORY_FILE, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+    except Exception:
+        pass
+
+
+# Uygulama ilk açıldığında geçmişi dosyadan yükle
+if "history_loaded" not in st.session_state:
+    loaded_turns, loaded_chat_history = load_history()
+    st.session_state.turns = loaded_turns
+    st.session_state.chat_history = loaded_chat_history
+    st.session_state.history_loaded = True
 
 
 def render_weather_content(turn):
@@ -174,3 +239,4 @@ if city:
 
         render_weather_content(turn)
         st.session_state.turns.append(turn)
+        save_history(st.session_state.turns, st.session_state.chat_history)
